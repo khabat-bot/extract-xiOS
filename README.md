@@ -102,3 +102,13 @@ make
 ```
 
 The compiled binary should now be in the `extract-xiso/build` directory as `extract-xiso`.
+
+## iOS app (xiOS)
+
+The `xiOS` folder contains a SwiftUI app for iOS 17 and later. It uses the extract-xiso engine on the device.
+
+1. Open `xiOS.xcodeproj` in Xcode.
+2. Select the `xiOS` target, then choose your Team under Signing & Capabilities.
+3. Select an iPhone or iPad simulator, or a connected device, and press Run.
+
+Tap **Choose ISO or Game Folder**. Pick an `.iso` file to extract the game files into a ZIP archive. Pick a folder to build an `.iso` file. When conversion finishes, the iOS share sheet opens so you can save the result to Files or another app.

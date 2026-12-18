@@ -1,0 +1,69 @@
+name: Build iOS IPA
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build app for iOS
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project xiOS.xcodeproj \
+            -scheme xiOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/xiOS.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "App bundle not found at $APP_PATH"
+            exit 1
+          fi
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -r -y "$GITHUB_WORKSPACE/xiOS-unsigned.ipa" Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiOS-unsigned-ipa
+          path: xiOS-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Add download note
+        run: |
+          {
+            echo "### Unsigned IPA built"
+            echo ""
+            echo "Download the **xiOS-unsigned-ipa** artifact from this run."
+            echo "The IPA is unsigned. Sign it with your own tool before installing on a device."
+          } >> "$GITHUB_STEP_SUMMARY"

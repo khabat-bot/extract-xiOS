@@ -274,7 +274,7 @@
 #endif
 
 
-#if defined( __DARWIN__ )
+#if defined( __DARWIN__ ) || defined( __APPLE__ )
 	#define exiso_target				"macos-x"
 
 	#define PATH_CHAR					'/'
@@ -851,6 +851,10 @@ int log_err( const char *in_file, int in_line, const char *in_format, ... ) {
 	va_list			ap;
 	char		   *format;
 	int				ret;
+#ifdef XISO_IOS
+	va_list			ios_ap;
+	char			ios_buffer[ 1024 ];
+#endif
 
 #if DEBUG
 	asprintf( &format, "%s:%u %s", in_file, in_line, in_format );
@@ -860,6 +864,12 @@ int log_err( const char *in_file, int in_line, const char *in_format, ... ) {
 	
 	if ( s_real_quiet ) ret = 0;
 	else {
+#ifdef XISO_IOS
+		va_start( ios_ap, in_format );
+		vsnprintf( ios_buffer, sizeof( ios_buffer ), format, ios_ap );
+		va_end( ios_ap );
+		xios_record_error( ios_buffer );
+#endif
 		va_start( ap, in_format );
 		ret = vfprintf( stderr, format, ap );
 		va_end( ap );
@@ -1243,8 +1253,12 @@ read_entry:
 	
 			// security patch (Chris Bainbridge), modified by in to support "...", etc. 02.14.06 (in)
 			if ( ! strcmp( dir->filename, "." ) || ! strcmp( dir->filename, ".." ) || strchr( dir->filename, '/' ) || strchr( dir->filename, '\\' ) ) {
-				log_err( __FILE__, __LINE__, "filename '%s' contains invalid character(s), aborting.", dir->filename );
+				log_err( __FILE__, __LINE__, "filename '%s' contains invalid character(s), aborting.\n", dir->filename );
+#ifdef XISO_IOS
+				err = 1;
+#else
 				exit( 1 );
+#endif
 			}
 		}
 	}
